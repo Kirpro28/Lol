@@ -1,0 +1,73 @@
+--====================================================--
+--   FAKE NPC INTERACTION BUTTON (KRNL)
+--====================================================--
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- EDITA ESTO:
+local NPC = workspace.NPC -- <--- Pon aquí el NPC real
+local TriggerScript = NPC:FindFirstChildWhichIsA("Script") -- script del prompt
+
+-- Obtener módulos igual que el NPC real
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local NPC_MOD = require(ReplicatedStorage.NPC_MOD)
+local Top_Text = require(ReplicatedStorage.Top_Text)
+
+-- Obtener funciones internas del script original
+local yesFunc = nil
+for _, v in pairs(getgc(true)) do
+    if type(v) == "function" and debug.getinfo(v).source:find(TriggerScript.Name) then
+        -- Buscamos la función llamada "yes"
+        if debug.getinfo(v).name == "yes" then
+            yesFunc = v
+        end
+    end
+end
+
+--====================================================--
+--   CREAR BOTÓN (GUI)
+--====================================================--
+
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "FakeNPC_Interact"
+
+local btn = Instance.new("TextButton", gui)
+btn.Size = UDim2.new(0, 130, 0, 45)
+btn.Position = UDim2.new(0, 20, 0.5, -25)
+btn.BackgroundColor3 = Color3.fromRGB(255, 180, 50)
+btn.Text = "Hablar NPC"
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 18
+btn.TextColor3 = Color3.new(0,0,0)
+btn.BorderSizePixel = 0
+
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+
+--====================================================--
+--   ACCIÓN DEL BOTÓN
+--====================================================--
+
+local function interactNPC()
+    if not yesFunc then
+        warn("No se encontró la función del NPC.")
+        return
+    end
+
+    -- Finge que estás interactuando con el prompt
+    local ok, err = pcall(function()
+        yesFunc()  -- ← esto abre toda la GUI del NPC real
+    end)
+
+    if not ok then
+        warn("Error al llamar función:", err)
+    end
+end
+
+-- Conectar botón
+btn.MouseButton1Click:Connect(interactNPC)
+
+--====================================================--
+--   EJECUTAR INTERACCIÓN AUTOMÁTICA AL INICIAR
+--====================================================--
+interactNPC()
